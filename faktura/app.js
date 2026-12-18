@@ -7,6 +7,8 @@ const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isF
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const money = n => (isFinite(n) ? n : 0).toLocaleString('bg-BG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const eur = n => money(n) + '\u00a0€';
+/* unit prices keep up to 4 decimals (2 at least) */
+const eurP = n => (isFinite(n) ? n : 0).toLocaleString('bg-BG', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + '\u00a0€';
 const padNo = n => /^\d+$/.test(String(n).trim()) ? String(n).trim().padStart(10, '0') : String(n);
 const qtyFmt = v => v === '' || v == null ? '' : String(num(v));
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
@@ -132,7 +134,7 @@ addEventListener('resize', () => growAll(document));
 const SEARCH = {
   clients: { items: () => S.clients, hay: c => [c.name, c.eik, c.vat, c.addr, c.mol].join(' '), sub: c => [c.eik, c.addr].filter(Boolean).join(' · ') },
   sups: { items: () => S.suppliers, hay: c => [c.name, c.eik, c.vat, c.addr, c.mol].join(' '), sub: c => [c.eik, c.addr].filter(Boolean).join(' · ') },
-  arts: { items: () => S.articles, hay: a => a.name, sub: a => [a.unit, a.price !== '' && a.price != null ? eur(num(a.price)) : ''].filter(Boolean).join(' · ') }
+  arts: { items: () => S.articles, hay: a => a.name, sub: a => [a.unit, a.price !== '' && a.price != null ? eurP(num(a.price)) : ''].filter(Boolean).join(' · ') }
 };
 (function () {
   const dd = document.createElement('div'); dd.id = 'sdd'; dd.className = 'hide'; document.body.appendChild(dd);
@@ -325,7 +327,7 @@ function renderInvoice() {
 const HALF = 7, RHALF = 8, MID = 34, LAST = 24; // rows: invoice, two copies per sheet (7) / warehouse receipt, one copy on half a sheet (8) / full page without totals / full page with totals
 function copyHtml(d, c, calc, orig, items, o) { // o: {start, pad, last, pg}
   const co = S.company, sup = esc(co.name), lg = logoTag();
-  let rows = items.map((l, i) => `<tr><td class="c">${o.start + i + 1}</td><td>${esc(l.name)}</td><td class="c">${esc(l.code)}</td><td class="c">${qtyFmt(l.qty)}</td><td class="n">${eur(num(l.price))}</td><td class="n">${eur(l.val)}</td></tr>`).join('');
+  let rows = items.map((l, i) => `<tr><td class="c">${o.start + i + 1}</td><td>${esc(l.name)}</td><td class="c">${esc(l.code)}</td><td class="c">${qtyFmt(l.qty)}</td><td class="n">${eurP(num(l.price))}</td><td class="n">${eur(l.val)}</td></tr>`).join('');
   for (let i = items.length; i < o.pad; i++) rows += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
   const party = (lbl, nm, p) => `<div class="pbox"><div class="lbl">${lbl}</div><div class="nm">${nm}</div><div class="kv"><span>Адрес:</span><span>${esc(p?.addr)}</span><span>№ по ЗДДС:</span><span>${esc(p?.vat)}</span><span>ЕИК/ЕГН:</span><span>${esc(p?.eik)}</span><span>МОЛ:</span><span>${esc(p?.mol)}</span></div></div>`;
   const tail = o.last ? `<div class="iv-sum"><div class="iv-words">ДДС словом: <b>${esc(slov(calc.vat))}</b><br>Сума за плащане словом: <b>${esc(slov(calc.total))}</b>${d.noVat ? `<br>Основание за неначисляване на ДДС: <b>${esc(d.noVatReason)}</b>` : ''}</div>
@@ -403,7 +405,7 @@ function recordInvoice() {
   const changed = [];
   calc.items.forEach(l => {
     const a = findArt(l.name), np = num(l.price);
-    if (a && a.price !== '' && a.price != null && num(a.price) > 0 && np > 0 && Math.abs(num(a.price) - np) > 0.004) { a.price = String(l.price).trim(); if (!changed.includes(a.name)) changed.push(a.name); }
+    if (a && a.price !== '' && a.price != null && num(a.price) > 0 && np > 0 && Math.abs(num(a.price) - np) > 0.00004) { a.price = String(l.price).trim(); if (!changed.includes(a.name)) changed.push(a.name); }
   });
   return changed;
 }
@@ -613,7 +615,7 @@ function syncStockForm() {
 function renderStock() { fillDatalists(); syncStockForm(); updateStock(); }
 function rcpCopyHtml(d, s, calc, orig, items, o) {
   const co = S.company, logo = esc(co.name);   // the warehouse receipt has no logo
-  let rows = items.map((l, i) => `<tr><td class="c">${o.start + i + 1}</td><td>${esc(l.name)}</td><td class="c">${esc(l.unit)}</td><td class="c">${qtyFmt(l.qty)}</td><td class="n">${eur(num(l.price))}</td><td class="n">${eur(l.val)}</td></tr>`).join('');
+  let rows = items.map((l, i) => `<tr><td class="c">${o.start + i + 1}</td><td>${esc(l.name)}</td><td class="c">${esc(l.unit)}</td><td class="c">${qtyFmt(l.qty)}</td><td class="n">${eurP(num(l.price))}</td><td class="n">${eur(l.val)}</td></tr>`).join('');
   for (let i = items.length; i < o.pad; i++) rows += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
   const party = (lbl, nm, p) => `<div class="pbox"><div class="lbl">${lbl}</div><div class="nm">${nm}</div><div class="kv"><span>Адрес:</span><span>${esc(p?.addr)}</span><span>№ по ЗДДС:</span><span>${esc(p?.vat)}</span><span>ЕИК/ЕГН:</span><span>${esc(p?.eik)}</span><span>МОЛ:</span><span>${esc(p?.mol)}</span></div></div>`;
   const tail = o.last ? `<div class="iv-sum"><div class="iv-words">Сума словом: <b>${esc(slov(calc.total))}</b></div>
@@ -1386,8 +1388,9 @@ $('#sy_auto').onclick = syncFromDrive;
 $('#syncBtn').onclick = syncFromDrive;
 
 /* ---------------- about / version ---------------- */
-const LITE_VERSION = '1.5.0';   // keep in sync with lite\Faktura-Lite.csproj
+const LITE_VERSION = '1.5.1';   // keep in sync with lite\Faktura-Lite.csproj
 const CHANGELOG = [
+  ['2.11.1', '18.12.2026', ['Единичната цена се въвежда и показва с до 4 знака след десетичната запетая (във фактурата, разписката и списъка с артикули), и в преносимата версия; стойността на реда остава закръглена до цент']],
   ['2.11.0', '16.10.2026', ['Фактура без ДДС: отметка „Фактура без ДДС“ и задължително основание за неначисляване на ДДС (с примери), което се печата във фактурата; белег „без ДДС“ в регистъра; работи и в преносимата версия (Lite 1.5.0)', 'Нов раздел „За програмата“ — информация, обновявания и „Какво е ново“ (преместени от Настройки)', 'Изпращане на данните за тестване директно от програмата (ZIP с data.json към разработчика, през HTTPS) от раздел „За програмата“']],
   ['2.10.3', '16.10.2026', ['Логото най-отгоре във фактурата е по-малко (до 8,5 mm високо), и в преносимата версия']],
   ['2.10.2', '16.10.2026', ['Ако при издаване на фактура цената на артикул е променена ръчно, новата цена се запазва в артикулите (и в преносимата версия)']],

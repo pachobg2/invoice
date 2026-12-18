@@ -110,6 +110,7 @@ namespace FakturaLite
             return iso ?? "";
         }
 
+        static string EurP(decimal v) { return v.ToString("#,##0.00##", CultureInfo.GetCultureInfo("bg-BG")).Replace(' ', ' ') + " €"; }
         static string Eur(decimal v) { return v.ToString("#,##0.00", CultureInfo.GetCultureInfo("bg-BG")).Replace(' ', ' ') + " €"; }
         static string Qty(string q) { decimal d = Store.Dec(q); return d.ToString("0.####", CultureInfo.InvariantCulture); }
 
@@ -277,7 +278,7 @@ namespace FakturaLite
                     using (SolidBrush b = new SolidBrush(Ink)) g.DrawString(it.Name, fr, b, new RectangleF(cx[1] + 1.32f, ry + 0.86f, cw[1] - 2.64f, rh), wrap);
                     TextC(g, it.Code, fr, Ink, cx[2], ry + 0.86f, cw[2]);
                     TextC(g, Qty(it.Qty), fr, Ink, cx[3], ry + 0.86f, cw[3]);
-                    TextR(g, Eur(Store.Dec(it.Price)), fr, Ink, cx[5] - 1.32f, ry + 0.86f);
+                    TextR(g, EurP(Store.Dec(it.Price)), fr, Ink, cx[5] - 1.32f, ry + 0.86f);
                     TextR(g, Eur(it.Val), fr, Ink, cx[6] - 1.32f, ry + 0.86f);
                     g.DrawLine(lp, X0, ry + rh, X0 + W, ry + rh);
                     using (Pen vp = new Pen(Color.FromArgb(201, 205, 213), 0.21f)) for (int i = 1; i < 6; i++) g.DrawLine(vp, cx[i], ry, cx[i], ry + rh);

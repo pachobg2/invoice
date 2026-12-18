@@ -209,7 +209,7 @@ namespace FakturaLite
                 JObj a = FindArticle(it.Name);
                 if (a == null || a.Str("price").Length == 0) continue;
                 decimal old = Dec(a.Str("price")), now = Dec(it.Price);
-                if (old > 0m && now > 0m && Math.Abs(old - now) > 0.004m) { a["price"] = it.Price.Trim(); if (!LastPriceUpdates.Contains(it.Name)) LastPriceUpdates.Add(it.Name); }
+                if (old > 0m && now > 0m && Math.Abs(old - now) > 0.00004m) { a["price"] = it.Price.Trim(); if (!LastPriceUpdates.Contains(it.Name)) LastPriceUpdates.Add(it.Name); }
             }
             if (long.TryParse(d.No, out no) && no >= NextNo) NextNo = no + 1;
             return rec;
